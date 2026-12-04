@@ -90,6 +90,11 @@ public class HazardGameTests {
     }
 
     @GameTest(template = TEMPLATE)
+    public void listenerFailsTheSaveWithoutARoll(GameTestHelper helper) {
+        HazardScenarios.listenerFailsTheSaveWithoutARoll(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void failedSaveWithoutDamageDealsNone(GameTestHelper helper) {
         HazardScenarios.failedSaveWithoutDamageDealsNone(helper);
     }

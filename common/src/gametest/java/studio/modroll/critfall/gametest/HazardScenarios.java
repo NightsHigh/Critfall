@@ -491,6 +491,30 @@ public final class HazardScenarios {
         helper.succeed();
     }
 
+    /** A listener fails the save: no d20 is rolled, the damage dice are, and the readout says so. */
+    public static void listenerFailsTheSaveWithoutARoll(GameTestHelper helper) {
+        Pig pig = spawnPig(helper);
+        CritfallEvents.onHazardRoll(HazardRollEvent::failSave);
+        try {
+            run(
+                    helper,
+                    null,
+                    sink -> {
+                        // No d20: 2d6 rolls 3 + 4 = 7.
+                        HazardSaveResult result = RollService.performHazardSave(pig, spikes());
+                        if (result.saved() || result.save().rolled() || result.damage() != 7) {
+                            helper.fail("expected a save failed without a roll taking 7, got " + result);
+                        }
+                        expectExactReadout(helper, sink, "Spike trap: DEX save — FAILED (automatic) 2d6 = 7");
+                    },
+                    3,
+                    4);
+        } finally {
+            CritfallEvents.clearListeners();
+        }
+        helper.succeed();
+    }
+
     /** A save that only decides an effect: a fail deals 0, not the minimum of 1, and shows no dice. */
     public static void failedSaveWithoutDamageDealsNone(GameTestHelper helper) {
         Pig pig = spawnPig(helper);

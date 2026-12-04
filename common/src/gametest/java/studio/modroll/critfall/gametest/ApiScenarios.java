@@ -908,6 +908,20 @@ public final class ApiScenarios {
         helper.succeed();
     }
 
+    /** A listener makes a plain hit a crit, and the crit rule rolls its damage; a miss stays a miss. */
+    public static void critOnHitMakesAHitACrit(GameTestHelper helper) {
+        // 13 + 3 hits AC 10; under max_dice the crit draws no damage dice: 1d4+1 is 5.
+        Struck hit = strike(helper, PreAttackRollEvent::critOnHit, 13);
+        if (hit.result().outcome() != AttackOutcome.CRIT || hit.result().damage() != 5) {
+            helper.fail("the hit must be a crit for 5, got " + hit.result());
+        }
+        Struck miss = strike(helper, PreAttackRollEvent::critOnHit, 2);
+        if (miss.result().isHit()) {
+            helper.fail("a miss must stay a miss, got " + miss.result());
+        }
+        helper.succeed();
+    }
+
     /** A vanilla swing through the automatic pipeline lands the added damage after its hit. */
     public static void addedDamageLandsOnTheAutomaticPath(GameTestHelper helper) {
         Husk husk = CombatScenarios.spawnCalm(helper, EntityType.HUSK, 1, 1);

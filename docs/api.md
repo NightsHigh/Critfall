@@ -620,11 +620,11 @@ it, so a listener sees **every** attack from either path. A listener that throws
 | Event | When | Listener can |
 |-------|------|--------------|
 | `CombatInteractionEvent` | a damaging combat interaction is detected, before everything else (since 0.2.2) | observe |
-| `PreAttackRollEvent`  | before the d20 | change `attackBonus`, force `mode` (advantage/disadvantage), or `cancel()`; since 0.2.14 also `grantAdvantage()`, `imposeDisadvantage()`, `addBonus(int)`, `rerollOnes()`; since 0.2.24 `damageDice(DiceExpression)` and `addDamage(label, dice, type)` |
+| `PreAttackRollEvent`  | before the d20 | change `attackBonus`, force `mode` (advantage/disadvantage), or `cancel()`; since 0.2.14 also `grantAdvantage()`, `imposeDisadvantage()`, `addBonus(int)`, `rerollOnes()`; since 0.2.24 `damageDice(DiceExpression)` and `addDamage(label, dice, type)`; since 0.2.25 `critOnHit()` |
 | `PostAttackRollEvent` | after resolving, before damage | change `finalDamage`, or `veto()`; since 0.2.20 also `raiseArmorClass(int)` |
 | `FumbleEvent`         | outcome is a fumble | observe |
 | `CritEvent`           | outcome is a crit | observe |
-| `HazardRollEvent`     | before the d20 of a [hazard](#hazards) save or attack (since 0.2.13) | `grantAdvantage()`, `imposeDisadvantage()`; since 0.2.14 also `addBonus(int)`, `rerollOnes()` |
+| `HazardRollEvent`     | before the d20 of a [hazard](#hazards) save or attack (since 0.2.13) | `grantAdvantage()`, `imposeDisadvantage()`; since 0.2.14 also `addBonus(int)`, `rerollOnes()`; since 0.2.25 `failSave()` |
 
 ```java
 import studio.modroll.critfall.api.*;
@@ -714,6 +714,9 @@ CritfallEvents.onPreAttackRoll(event -> {
   `type` from the attacker, so the target's resistances to that type and the global multiplier apply. Each
   shows its own readout line, as damage with no roll to hit does: `Divine Smite: 2d8 = 9 damage`. A target
   the hit killed takes none. Dry run adds nothing. `extraDamage()` lists what listeners added.
+- **`critOnHit()`** (since 0.2.25) makes a hit a crit whatever the d20 shows, as a hit on a paralyzed creature
+  from close by: the crit rule rolls its damage and `CritEvent` fires. A miss stays a miss, and with crits off a
+  hit stays a hit. `critsOnHit()` reads it.
 
 A canceled `PreAttackRollEvent` means the attack does not happen (no damage, no outcome tables).
 A vetoed `PostAttackRollEvent` means it resolved but applies no damage and runs no outcome tables.
@@ -800,6 +803,10 @@ CritfallEvents.onHazardRoll(event -> {
   reads the sum. It is part of the total, so the readout's modifier shows it: `DEX save d20 10+3=13`.
 - **`rerollOnes()`** (since 0.2.14) rerolls a natural 1 once, exactly as on
   [`PreAttackRollEvent`](#preattackrollevent--advantage-bonuses-and-rerolls); `rerollsOnes()` reads it.
+- **`failSave()`** (since 0.2.25) fails a save without a roll, as a paralyzed creature's Dexterity save. No d20
+  is rolled; a damaging hazard still rolls its damage. The `SaveResult` has natural 0 and `rolled()` false, and
+  the readout reads `Spike trap: DEX save — FAILED (automatic) 2d6 = 7`. A hazard attack ignores it;
+  `failsSave()` reads it. The readout rides `critfall:check_feedback_v3`, so an older client gets the action bar.
 - Everything else is read-only: the DC, save key, attack bonus and damage come from the hazard itself.
 - A listener that throws is caught and logged; the sources other listeners added still count.
 - Fires once per hazard roll, server-side, before any die is rolled.
@@ -867,7 +874,8 @@ RollService.sendCheckFeedback(player, CheckFeedbackPayload.save("Pressure plate"
 - **Advantage/disadvantage** show both dice, from the `SaveResult`'s `roll()`.
 - `CheckFeedbackPayload` has a `kind` (`SAVE`, `CHECK`, `ATTACK`); the hazard calls send the same
   payload with their damage. Build one by hand for anything the factories do not cover.
-- It rides its own optional channel, `critfall:check_feedback_v2` (`critfall:check_feedback` in 0.2.13).
+- It rides its own optional channel, `critfall:check_feedback_v3` (`check_feedback_v2` from 0.2.14,
+  `critfall:check_feedback` in 0.2.13).
   A client without it (vanilla, or an older Critfall) gets the same text on the action bar, rendered
   server-side.
 

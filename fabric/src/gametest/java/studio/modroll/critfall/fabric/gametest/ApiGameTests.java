@@ -198,6 +198,11 @@ public class ApiGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void critOnHitMakesAHitACrit(GameTestHelper helper) {
+        ApiScenarios.critOnHitMakesAHitACrit(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void addedDamageLandsOnTheAutomaticPath(GameTestHelper helper) {
         ApiScenarios.addedDamageLandsOnTheAutomaticPath(helper);
     }
