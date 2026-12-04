@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -22,6 +23,7 @@ import studio.modroll.critfall.api.HazardSave;
 import studio.modroll.critfall.api.ModifierProvider;
 import studio.modroll.critfall.api.combat.AttackOutcome;
 import studio.modroll.critfall.api.combat.AttackResult;
+import studio.modroll.critfall.api.combat.ExtraDamage;
 import studio.modroll.critfall.api.dice.DiceExpression;
 import studio.modroll.critfall.api.dice.RollMode;
 import studio.modroll.critfall.combat.Rules;
@@ -53,6 +55,17 @@ class CritfallEventsTest {
         assertEquals(5, fired.attackBonus());
         assertEquals(RollMode.ADVANTAGE, fired.mode());
         assertFalse(fired.isCanceled());
+    }
+
+    @Test
+    void preAttackListenerCanReplaceTheDamageDiceAndAddDamage() {
+        CritfallEvents.onPreAttackRoll(e -> e.damageDice(e.damageDice().plusModifier(1)));
+        CritfallEvents.onPreAttackRoll(e -> e.addDamage("Smite", DiceExpression.parse("2d8"), DamageTypes.MAGIC));
+        PreAttackRollEvent fired =
+                CritfallEvents.firePreAttackRoll(null, null, ctx(), 3, RollMode.NORMAL, DiceExpression.parse("1d8+2"));
+        assertEquals("1d8+3", fired.damageDice().toString());
+        assertEquals(
+                List.of(new ExtraDamage("Smite", DiceExpression.parse("2d8"), DamageTypes.MAGIC)), fired.extraDamage());
     }
 
     @Test

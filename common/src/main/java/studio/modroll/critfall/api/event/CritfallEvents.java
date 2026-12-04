@@ -9,6 +9,7 @@ import studio.modroll.critfall.Critfall;
 import studio.modroll.critfall.api.AttackContext;
 import studio.modroll.critfall.api.AttackDelivery;
 import studio.modroll.critfall.api.combat.AttackResult;
+import studio.modroll.critfall.api.dice.DiceExpression;
 import studio.modroll.critfall.api.dice.RollMode;
 
 /**
@@ -61,6 +62,19 @@ public final class CritfallEvents {
     public static PreAttackRollEvent firePreAttackRoll(
             LivingEntity attacker, LivingEntity target, AttackContext context, int attackBonus, RollMode mode) {
         PreAttackRollEvent event = new PreAttackRollEvent(attacker, target, context, attackBonus, mode);
+        dispatch(preAttack, event);
+        return event;
+    }
+
+    /** Fires with the attack's damage dice, which listeners may replace. Since 0.2.24. */
+    public static PreAttackRollEvent firePreAttackRoll(
+            LivingEntity attacker,
+            LivingEntity target,
+            AttackContext context,
+            int attackBonus,
+            RollMode mode,
+            DiceExpression damageDice) {
+        PreAttackRollEvent event = new PreAttackRollEvent(attacker, target, context, attackBonus, mode, damageDice);
         dispatch(preAttack, event);
         return event;
     }

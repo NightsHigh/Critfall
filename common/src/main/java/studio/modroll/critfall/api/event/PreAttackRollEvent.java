@@ -1,7 +1,14 @@
 package studio.modroll.critfall.api.event;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import studio.modroll.critfall.api.AttackContext;
+import studio.modroll.critfall.api.combat.ExtraDamage;
+import studio.modroll.critfall.api.dice.DiceExpression;
 import studio.modroll.critfall.api.dice.RollMode;
 
 /**
@@ -9,7 +16,9 @@ import studio.modroll.critfall.api.dice.RollMode;
  * advantage/disadvantage, or cancel the attack entirely (a canceled attack deals no damage and runs
  * no outcome tables). Since 0.2.14 they can also {@link #grantAdvantage grant advantage} or {@link
  * #imposeDisadvantage impose disadvantage}, combined the 5e way like {@link HazardRollEvent}, {@link #addBonus
- * add a bonus} and {@link #rerollOnes reroll a natural 1}. {@code attacker}/{@code target} may be null in tests.
+ * add a bonus} and {@link #rerollOnes reroll a natural 1}. Since 0.2.24 they can {@link #damageDice(DiceExpression)
+ * replace the damage dice} and {@link #addDamage add damage of another type}. {@code attacker}/{@code target} may be
+ * null in tests.
  */
 public final class PreAttackRollEvent {
 
@@ -21,14 +30,28 @@ public final class PreAttackRollEvent {
     private boolean disadvantage;
     private boolean rerollOnes;
     private boolean canceled;
+    private DiceExpression damageDice;
+    private final List<ExtraDamage> extraDamage = new ArrayList<>();
 
     /** {@code mode} is the attack's own mode, and counts as one source of advantage or disadvantage. */
     public PreAttackRollEvent(
             LivingEntity attacker, LivingEntity target, AttackContext context, int attackBonus, RollMode mode) {
+        this(attacker, target, context, attackBonus, mode, DiceExpression.parse("0"));
+    }
+
+    /** {@code damageDice} are what a hit rolls, the provider's modifier included. Since 0.2.24. */
+    public PreAttackRollEvent(
+            LivingEntity attacker,
+            LivingEntity target,
+            AttackContext context,
+            int attackBonus,
+            RollMode mode,
+            DiceExpression damageDice) {
         this.attacker = attacker;
         this.target = target;
         this.context = context;
         this.attackBonus = attackBonus;
+        this.damageDice = Objects.requireNonNull(damageDice, "damageDice");
         mode(mode);
     }
 
@@ -104,6 +127,36 @@ public final class PreAttackRollEvent {
     /** Whether a listener called {@link #rerollOnes}. Since 0.2.14. */
     public boolean rerollsOnes() {
         return rerollOnes;
+    }
+
+    /** The dice a hit rolls, the provider's modifier included, as earlier listeners left them. Since 0.2.24. */
+    public DiceExpression damageDice() {
+        return damageDice;
+    }
+
+    /**
+     * Replaces the dice a hit rolls, modifier included: a druid's staff that hits with a d8 and the caster's
+     * modifier. The crit rule, the readout and the outcome tables use them. Since 0.2.24.
+     */
+    public void damageDice(DiceExpression dice) {
+        this.damageDice = Objects.requireNonNull(dice, "dice");
+    }
+
+    /**
+     * Adds {@code dice} of {@code type} to the attack: rolled when it hits, by the crit rule on a crit, and dealt
+     * right after the hit as damage of its own type, so the target's resistances to that type apply. Each shows
+     * its own readout line, {@code Divine Smite: 2d8 = 9 damage}, and is rolled even with {@code damage_dice}
+     * off. Nothing is added under dry run. Since 0.2.24.
+     *
+     * @param label names the damage in its readout: a translation key, or plain text; empty for none
+     */
+    public void addDamage(String label, DiceExpression dice, ResourceKey<DamageType> type) {
+        extraDamage.add(new ExtraDamage(label, dice, type));
+    }
+
+    /** What listeners added with {@link #addDamage}, in order. Since 0.2.24. */
+    public List<ExtraDamage> extraDamage() {
+        return List.copyOf(extraDamage);
     }
 
     public void cancel() {

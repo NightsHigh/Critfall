@@ -416,17 +416,12 @@ public final class RollService {
      * damage and the readout when it {@link Rolled#land lands}. Since 0.2.21.
      */
     public static Rolled<AttackResult> rollAttack(LivingEntity attacker, LivingEntity target, AttackContext ctx) {
-        DiceExpression dice = damageDice(attacker, target, ctx);
-        AttackPipeline.Bundle bundle = resolve(attacker, target, ctx, dice);
-        return new Rolled<>(() -> land(attacker, target, ctx, dice, bundle));
+        AttackPipeline.Bundle bundle = resolve(attacker, target, ctx, damageDice(attacker, target, ctx));
+        return new Rolled<>(() -> land(attacker, target, ctx, bundle));
     }
 
     private static AttackResult land(
-            LivingEntity attacker,
-            LivingEntity target,
-            AttackContext ctx,
-            DiceExpression dice,
-            AttackPipeline.Bundle bundle) {
+            LivingEntity attacker, LivingEntity target, AttackContext ctx, AttackPipeline.Bundle bundle) {
         AttackResult result = bundle.result();
         if (!bundle.apply()) {
             return result; // canceled/vetoed by a listener
@@ -447,7 +442,7 @@ public final class RollService {
         RollFeedbackPayload payload = FeedbackBuilder.buildAttack(
                         result,
                         isKill,
-                        dice.toString(),
+                        bundle.damageDice().toString(),
                         rules.damageDice(),
                         consequences,
                         ProfileLookup.forFlavor(attacker, ctx.weapon(), ctx.delivery()),
@@ -462,6 +457,7 @@ public final class RollService {
                         taken)
                 .withLabel(ctx.label());
         FeedbackSink.get().roll(attacker, target, payload, rules.feedback().visibility());
+        Hazards.landExtras(attacker, target, bundle.extras());
         return result;
     }
 
