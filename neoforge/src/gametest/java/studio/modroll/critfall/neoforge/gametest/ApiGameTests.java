@@ -191,6 +191,31 @@ public class ApiGameTests {
     }
 
     @GameTest(template = TEMPLATE)
+    public void listenerReplacesTheDamageDice(GameTestHelper helper) {
+        ApiScenarios.listenerReplacesTheDamageDice(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void addedDamageLandsAfterAHit(GameTestHelper helper) {
+        ApiScenarios.addedDamageLandsAfterAHit(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void addedDamageFollowsTheCritRule(GameTestHelper helper) {
+        ApiScenarios.addedDamageFollowsTheCritRule(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void addedDamageSkipsAMiss(GameTestHelper helper) {
+        ApiScenarios.addedDamageSkipsAMiss(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void addedDamageLandsOnTheAutomaticPath(GameTestHelper helper) {
+        ApiScenarios.addedDamageLandsOnTheAutomaticPath(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void armorClassBreakdownMatchesTheEffectiveArmorClass(GameTestHelper helper) {
         ApiScenarios.armorClassBreakdownMatchesTheEffectiveArmorClass(helper);
     }

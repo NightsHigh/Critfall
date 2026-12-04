@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +39,7 @@ import studio.modroll.critfall.combat.CombatText;
 import studio.modroll.critfall.combat.FumbleCooldowns;
 import studio.modroll.critfall.combat.Rules;
 import studio.modroll.critfall.feedback.CapturingFeedbackSink;
+import studio.modroll.critfall.feedback.DamageFeedbackPayload;
 import studio.modroll.critfall.feedback.FeedbackSink;
 
 /**
@@ -811,6 +813,15 @@ public final class ApiScenarios {
      */
     private static AttackResult attackWithListener(
             GameTestHelper helper, Consumer<PreAttackRollEvent> listener, String[] readout, int... faces) {
+        Struck struck = strike(helper, listener, faces);
+        readout[0] = struck.readout();
+        return struck.result();
+    }
+
+    /** An attack {@link #strike} drove: its result, the pig's lost health, its readout and the last damage line. */
+    private record Struck(AttackResult result, float lost, String readout, DamageFeedbackPayload damage) {}
+
+    private static Struck strike(GameTestHelper helper, Consumer<PreAttackRollEvent> listener, int... faces) {
         Husk husk = CombatScenarios.spawnCalm(helper, EntityType.HUSK, 1, 1);
         Pig pig = CombatScenarios.spawnCalm(helper, EntityType.PIG, 3, 3);
         RollService.suppress(husk);
@@ -819,18 +830,22 @@ public final class ApiScenarios {
         FeedbackSink previous = FeedbackSink.get();
         FeedbackSink.set(sink);
         CritfallEvents.onPreAttackRoll(listener);
-        AttackResult[] result = new AttackResult[1];
+        Struck[] struck = new Struck[1];
         try {
             withRolls(
                     helper,
                     () -> {
                         AttackContext ctx = AttackContext.melee(
                                 helper.getLevel().damageSources().mobAttack(husk), husk.getMainHandItem());
-                        result[0] = RollService.performAttack(husk, pig, ctx);
+                        AttackResult result = RollService.performAttack(husk, pig, ctx);
                         RollFeedbackPayload payload = sink.lastRoll();
-                        readout[0] = payload == null
-                                ? ""
-                                : CombatText.actionBar(payload).getString();
+                        struck[0] = new Struck(
+                                result,
+                                pig.getMaxHealth() - pig.getHealth(),
+                                payload == null
+                                        ? ""
+                                        : CombatText.actionBar(payload).getString(),
+                                sink.lastDamage());
                     },
                     faces);
         } finally {
@@ -838,7 +853,75 @@ public final class ApiScenarios {
             FeedbackSink.set(previous);
             cleanup(husk, pig);
         }
-        return result[0];
+        return struck[0];
+    }
+
+    /** A listener swaps the damage dice: the hit rolls them and the readout shows them. */
+    public static void listenerReplacesTheDamageDice(GameTestHelper helper) {
+        // 13 + 3 hits AC 10; 1d8+2 rolls 6 -> 8.
+        Struck struck = strike(helper, event -> event.damageDice(DiceExpression.parse("1d8+2")), 13, 6);
+        if (struck.result().damage() != 8 || Math.abs(struck.lost() - 8.0F) > 0.001F) {
+            helper.fail("the hit must roll the new 1d8+2 for 8, got " + struck.result() + ", lost " + struck.lost());
+        }
+        if (!struck.readout().contains("1d8+2")) {
+            helper.fail("the readout must show the new dice, was \"" + struck.readout() + "\"");
+        }
+        helper.succeed();
+    }
+
+    /** Damage a listener adds lands after the hit, as its own type, with its own readout line. */
+    public static void addedDamageLandsAfterAHit(GameTestHelper helper) {
+        // 13 + 3 hits; 1d4+1 rolls 4 -> 5, then the added 1d4 rolls 2.
+        Struck struck = strike(
+                helper, event -> event.addDamage("Smite", DiceExpression.parse("1d4"), DamageTypes.MAGIC), 13, 4, 2);
+        if (Math.abs(struck.lost() - 7.0F) > 0.001F) {
+            helper.fail("the pig must lose the hit's 5 and the added 2, lost " + struck.lost());
+        }
+        DamageFeedbackPayload line = struck.damage();
+        if (line == null
+                || !line.label().equals("Smite")
+                || !line.diceNotation().equals("1d4")
+                || line.dealt() != 2) {
+            helper.fail("the added damage must show its own line, Smite: 1d4 = 2, got " + line);
+        }
+        helper.succeed();
+    }
+
+    /** On a crit the added damage follows the crit rule, as the hit's own dice do. */
+    public static void addedDamageFollowsTheCritRule(GameTestHelper helper) {
+        // A natural 20 under max_dice draws no damage dice: the hit's 1d4+1 is 5, the added 1d4 is 4.
+        Struck struck =
+                strike(helper, event -> event.addDamage("Smite", DiceExpression.parse("1d4"), DamageTypes.MAGIC), 20);
+        if (struck.result().outcome() != AttackOutcome.CRIT || Math.abs(struck.lost() - 9.0F) > 0.001F) {
+            helper.fail("a crit must max the added die too, got " + struck.result() + ", lost " + struck.lost());
+        }
+        helper.succeed();
+    }
+
+    /** A miss rolls none of the added damage and deals none. */
+    public static void addedDamageSkipsAMiss(GameTestHelper helper) {
+        Struck struck =
+                strike(helper, event -> event.addDamage("Smite", DiceExpression.parse("1d4"), DamageTypes.MAGIC), 2);
+        if (struck.result().isHit() || struck.lost() != 0.0F || struck.damage() != null) {
+            helper.fail("a miss must add nothing, got " + struck.result() + ", lost " + struck.lost());
+        }
+        helper.succeed();
+    }
+
+    /** A vanilla swing through the automatic pipeline lands the added damage after its hit. */
+    public static void addedDamageLandsOnTheAutomaticPath(GameTestHelper helper) {
+        Husk husk = CombatScenarios.spawnCalm(helper, EntityType.HUSK, 1, 1);
+        Pig pig = CombatScenarios.spawnCalm(helper, EntityType.PIG, 3, 3);
+        CritfallEvents.onPreAttackRoll(
+                event -> event.addDamage("Smite", DiceExpression.parse("1d4"), DamageTypes.MAGIC));
+        try {
+            // 13 + 3 hits; 1d4+1 rolls 4 -> 5, then the added 1d4 rolls 2.
+            withRolls(helper, () -> pig.hurt(helper.getLevel().damageSources().mobAttack(husk), VANILLA_HIT), 13, 4, 2);
+        } finally {
+            CritfallEvents.clearListeners();
+        }
+        expectHealth(helper, pig, pig.getMaxHealth() - 7.0F);
+        helper.succeed();
     }
 
     /** One add-on grants advantage and another imposes disadvantage: 5e cancels them to one die. */

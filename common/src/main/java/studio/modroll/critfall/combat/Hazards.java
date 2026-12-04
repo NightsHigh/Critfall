@@ -1,5 +1,6 @@
 package studio.modroll.critfall.combat;
 
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -13,6 +14,7 @@ import studio.modroll.critfall.api.HazardSave;
 import studio.modroll.critfall.api.combat.AttackOutcome;
 import studio.modroll.critfall.api.combat.AttackResult;
 import studio.modroll.critfall.api.combat.DamageResult;
+import studio.modroll.critfall.api.combat.ExtraDamage;
 import studio.modroll.critfall.api.combat.HazardSaveResult;
 import studio.modroll.critfall.api.combat.SaveResult;
 import studio.modroll.critfall.api.combat.SuccessDamage;
@@ -104,15 +106,36 @@ public final class Hazards {
             DiceExpression dice,
             RollResult roll,
             ResourceKey<DamageType> type) {
+        return new DamageResult(roll, land(attacker, target, label, dice, roll.total(), type));
+    }
+
+    /** Deals the damage listeners added to a hit, each after the other, while the target lives. */
+    public static void landExtras(LivingEntity attacker, LivingEntity target, List<AttackPipeline.Extra> extras) {
+        for (AttackPipeline.Extra extra : extras) {
+            if (!target.isAlive()) {
+                return;
+            }
+            ExtraDamage damage = extra.damage();
+            land(attacker, target, damage.label(), damage.dice(), extra.rolled(), damage.type());
+        }
+    }
+
+    private static int land(
+            LivingEntity attacker,
+            LivingEntity target,
+            String label,
+            DiceExpression dice,
+            int rolled,
+            ResourceKey<DamageType> type) {
         Rules rules = RollRuntime.rules();
         DamageSource source = source(target, type, attacker);
-        float damage = Math.max(CombatEngine.MIN_HIT_DAMAGE, roll.total()) * multiplier(rules, target, source);
+        float damage = Math.max(CombatEngine.MIN_HIT_DAMAGE, rolled) * multiplier(rules, target, source);
         float before = target.getHealth();
         apply(target, source, damage);
         DamageFeedbackPayload payload = new DamageFeedbackPayload(
                 label, dice.toString(), (int) damage, Math.max(0.0F, before - target.getHealth()));
         FeedbackSink.get().damage(attacker, target, payload, rules.feedback().visibility());
-        return new DamageResult(roll, (int) damage);
+        return (int) damage;
     }
 
     /**

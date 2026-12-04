@@ -630,7 +630,7 @@ public final class DamageInterception {
         }
 
         List<ConsequenceLine> consequences = bundle.consequences();
-        String notation = damageDice.toString();
+        String notation = bundle.damageDice().toString();
         FlavorLines pool = ProfileLookup.forFlavor(attacker, weaponStack, delivery);
         if (!result.isHit()) {
             emitAttack(
@@ -648,19 +648,20 @@ public final class DamageInterception {
         }
         // The kill is read once the hurt has resolved: Resistance, absorption, a totem or another
         // mod's handling still run after this point and can keep the target alive.
-        HurtFeedback.defer(
-                target,
-                hurt -> emitAttack(
-                        attacker,
-                        target,
-                        result,
-                        hurt.killed(),
-                        notation,
-                        hurt.negated() ? withResisted(consequences) : consequences,
-                        pool,
-                        rules,
-                        critMultiplier,
-                        hurt.taken()));
+        HurtFeedback.defer(target, hurt -> {
+            emitAttack(
+                    attacker,
+                    target,
+                    result,
+                    hurt.killed(),
+                    notation,
+                    hurt.negated() ? withResisted(consequences) : consequences,
+                    pool,
+                    rules,
+                    critMultiplier,
+                    hurt.taken());
+            Hazards.landExtras(attacker, target, bundle.extras());
+        });
     }
 
     /**

@@ -178,6 +178,31 @@ public class ApiGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void listenerReplacesTheDamageDice(GameTestHelper helper) {
+        ApiScenarios.listenerReplacesTheDamageDice(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void addedDamageLandsAfterAHit(GameTestHelper helper) {
+        ApiScenarios.addedDamageLandsAfterAHit(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void addedDamageFollowsTheCritRule(GameTestHelper helper) {
+        ApiScenarios.addedDamageFollowsTheCritRule(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void addedDamageSkipsAMiss(GameTestHelper helper) {
+        ApiScenarios.addedDamageSkipsAMiss(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void addedDamageLandsOnTheAutomaticPath(GameTestHelper helper) {
+        ApiScenarios.addedDamageLandsOnTheAutomaticPath(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void armorClassBreakdownMatchesTheEffectiveArmorClass(GameTestHelper helper) {
         ApiScenarios.armorClassBreakdownMatchesTheEffectiveArmorClass(helper);
     }

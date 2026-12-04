@@ -180,7 +180,7 @@ public final class CombatEngine {
     }
 
     /** A crit's damage under {@code rule}; the dice it rolls go into {@code rolled}. */
-    private static int critDamage(DiceRoller roller, Rules.CritRule rule, DiceExpression dice, List<DieRoll> rolled) {
+    static int critDamage(DiceRoller roller, Rules.CritRule rule, DiceExpression dice, List<DieRoll> rolled) {
         return switch (rule) {
             case MAX_DICE -> dice.maxValue();
             case DOUBLE_DICE -> {

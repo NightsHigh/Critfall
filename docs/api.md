@@ -620,7 +620,7 @@ it, so a listener sees **every** attack from either path. A listener that throws
 | Event | When | Listener can |
 |-------|------|--------------|
 | `CombatInteractionEvent` | a damaging combat interaction is detected, before everything else (since 0.2.2) | observe |
-| `PreAttackRollEvent`  | before the d20 | change `attackBonus`, force `mode` (advantage/disadvantage), or `cancel()`; since 0.2.14 also `grantAdvantage()`, `imposeDisadvantage()`, `addBonus(int)`, `rerollOnes()` |
+| `PreAttackRollEvent`  | before the d20 | change `attackBonus`, force `mode` (advantage/disadvantage), or `cancel()`; since 0.2.14 also `grantAdvantage()`, `imposeDisadvantage()`, `addBonus(int)`, `rerollOnes()`; since 0.2.24 `damageDice(DiceExpression)` and `addDamage(label, dice, type)` |
 | `PostAttackRollEvent` | after resolving, before damage | change `finalDamage`, or `veto()`; since 0.2.20 also `raiseArmorClass(int)` |
 | `FumbleEvent`         | outcome is a fumble | observe |
 | `CritEvent`           | outcome is a crit | observe |
@@ -686,6 +686,34 @@ CritfallEvents.onPreAttackRoll(event -> {
   can fumble.
   `rerollsOnes()` reads whether any listener asked. It is not a general reroll: other faces and the
   damage dice never reroll.
+
+### `PreAttackRollEvent` — damage dice and added damage
+
+Since 0.2.24 a listener can change what a hit deals, on either path:
+
+```java
+CritfallEvents.onPreAttackRoll(event -> {
+    if (isEnchantedStaff(event.context().weapon())) {
+        event.damageDice(DiceExpression.parse("1d8+3"));             // replaces the staff's dice
+    }
+    if (isMagicWeapon(event.context().weapon())) {
+        event.damageDice(event.damageDice().plusModifier(1));        // +1 to damage
+    }
+    if (isSmiting(event.attacker())) {
+        event.addDamage("spell.example.smite", DiceExpression.parse("2d8"), RADIANT);
+    }
+});
+```
+
+- **`damageDice()`** reads the dice a hit will roll, the provider's modifier included, as earlier listeners
+  left them. **`damageDice(DiceExpression)`** replaces them whole. The crit rule, the readout
+  (`HIT 1d8+3 = 7`) and the outcome tables use the new dice. With `damage_dice` off a hit deals the vanilla
+  amount, so the dice change nothing.
+- **`addDamage(label, dice, type)`** adds damage of its own type. It is rolled only when the attack hits, by
+  the crit rule on a crit, and even with `damage_dice` off. It is dealt right after the hit, as a hurt of
+  `type` from the attacker, so the target's resistances to that type and the global multiplier apply. Each
+  shows its own readout line, as damage with no roll to hit does: `Divine Smite: 2d8 = 9 damage`. A target
+  the hit killed takes none. Dry run adds nothing. `extraDamage()` lists what listeners added.
 
 A canceled `PreAttackRollEvent` means the attack does not happen (no damage, no outcome tables).
 A vetoed `PostAttackRollEvent` means it resolved but applies no damage and runs no outcome tables.
