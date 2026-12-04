@@ -1,6 +1,7 @@
 package studio.modroll.critfall.combat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -133,6 +134,17 @@ class CheckReadoutTest {
         assertEquals(
                 "Trap: checks:luck d20 8+2=10 vs DC 13 — FAILED",
                 text(CheckFeedbackPayload.save("Trap", "checks:luck", new SaveResult(8, 10, 13))));
+    }
+
+    @Test
+    void anAutomaticFailureShowsNoRoll() {
+        assertEquals(
+                "Spike trap: DEX save — FAILED (automatic) 2d6 = 7",
+                text(hazardSave(0, 0, false, 7).withSaveKey(ModifierProvider.DEXTERITY_SAVE)));
+        SaveResult failed = SaveResult.automaticFailure(13);
+        assertFalse(failed.rolled());
+        assertFalse(failed.saved());
+        assertEquals("Hold: save — FAILED (automatic)", text(CheckFeedbackPayload.save("Hold", failed)));
     }
 
     @Test

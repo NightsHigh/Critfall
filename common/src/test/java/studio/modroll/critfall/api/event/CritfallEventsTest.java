@@ -223,6 +223,25 @@ class CritfallEventsTest {
     }
 
     @Test
+    void aListenerFailsASaveButNotAnAttack() {
+        CritfallEvents.onHazardRoll(HazardRollEvent::failSave);
+        HazardSave gas = HazardSave.of(
+                "Gas vent", DamageTypes.MAGIC, ModifierProvider.CONSTITUTION_SAVE, 13, DiceExpression.parse("2d6"));
+        assertTrue(CritfallEvents.fireHazardRoll(new HazardRollEvent(null, gas)).failsSave());
+        assertFalse(CritfallEvents.fireHazardRoll(new HazardRollEvent(null, darts()))
+                .failsSave());
+    }
+
+    @Test
+    void preAttackListenerCanMakeAHitACrit() {
+        assertFalse(CritfallEvents.firePreAttackRoll(null, null, ctx(), 3, RollMode.NORMAL)
+                .critsOnHit());
+        CritfallEvents.onPreAttackRoll(PreAttackRollEvent::critOnHit);
+        assertTrue(CritfallEvents.firePreAttackRoll(null, null, ctx(), 3, RollMode.NORMAL)
+                .critsOnHit());
+    }
+
+    @Test
     void hazardRollEventStartsFromTheAttacksMode() {
         HazardRollEvent fired =
                 CritfallEvents.fireHazardRoll(new HazardRollEvent(null, darts().withMode(RollMode.DISADVANTAGE)));

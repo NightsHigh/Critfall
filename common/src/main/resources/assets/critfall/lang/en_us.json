@@ -5,6 +5,7 @@
   "critfall.feedback.hit": "HIT",
   "critfall.feedback.crit": "CRIT!",
   "critfall.feedback.save_failed": "FAILED",
+  "critfall.feedback.save_failed_automatic": "FAILED (automatic)",
   "critfall.feedback.save_negated": "SAVED, no damage",
   "critfall.feedback.save_halved": "SAVED, half damage",
   "critfall.feedback.saved": "SAVED",

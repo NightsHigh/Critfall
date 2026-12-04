@@ -84,6 +84,11 @@ public class HazardGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void listenerFailsTheSaveWithoutARoll(GameTestHelper helper) {
+        HazardScenarios.listenerFailsTheSaveWithoutARoll(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void failedSaveWithoutDamageDealsNone(GameTestHelper helper) {
         HazardScenarios.failedSaveWithoutDamageDealsNone(helper);
     }

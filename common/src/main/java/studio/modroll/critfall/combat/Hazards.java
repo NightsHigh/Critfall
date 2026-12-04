@@ -52,8 +52,10 @@ public final class Hazards {
         DiceRoller roller = RollRuntime.roller();
         int saveBonus = Modifiers.saveBonus(rules, target, hazard.saveKey(), ownSaveBonus);
         HazardRollEvent event = CritfallEvents.fireHazardRoll(new HazardRollEvent(target, hazard));
-        SaveResult save = CombatEngine.resolveSave(
-                roller, saveBonus + event.bonus(), hazard.dc(), event.mode(), event.rerollsOnes());
+        SaveResult save = event.failsSave()
+                ? SaveResult.automaticFailure(hazard.dc())
+                : CombatEngine.resolveSave(
+                        roller, saveBonus + event.bonus(), hazard.dc(), event.mode(), event.rerollsOnes());
         boolean takesDamage = !save.saved() || hazard.onSuccess() == SuccessDamage.HALF;
         Optional<RollResult> damage = takesDamage && hazard.dealsDamage()
                 ? Optional.of(hazard.rolledDamage().orElseGet(() -> roller.roll(hazard.damage())))

@@ -59,9 +59,17 @@ public final class AttackPipeline {
             this(attackBonus, armorClass, damageDice, critRange, mode, fumbleSuppressed, defenderAcBonus, false);
         }
 
-        CombatEngine.AttackInput toInput(int bonus, RollMode rollMode, boolean rerollOnes, DiceExpression dice) {
+        CombatEngine.AttackInput toInput(
+                int bonus, RollMode rollMode, boolean rerollOnes, DiceExpression dice, boolean critOnHit) {
             return new CombatEngine.AttackInput(
-                    bonus, armorClass, rollMode, dice, critRange, fumbleSuppressed, defenderAcBonus, rerollOnes);
+                    bonus,
+                    armorClass,
+                    rollMode,
+                    dice,
+                    critOnHit ? 1 : critRange,
+                    fumbleSuppressed,
+                    defenderAcBonus,
+                    rerollOnes);
         }
     }
 
@@ -108,7 +116,7 @@ public final class AttackPipeline {
 
         RollMode mode = params.jumpAttack() ? JumpAttacks.withJumpAdvantage(pre.mode()) : pre.mode();
         AttackResult result = CombatEngine.resolveAttack(
-                roller, rules, params.toInput(pre.attackBonus(), mode, pre.rerollsOnes(), dice));
+                roller, rules, params.toInput(pre.attackBonus(), mode, pre.rerollsOnes(), dice, pre.critsOnHit()));
 
         PostAttackRollEvent post = CritfallEvents.firePostAttackRoll(attacker, target, ctx, result);
         result = post.result();

@@ -82,7 +82,7 @@ public final class CombatText {
      * Renders a labelled save, check or hazard attack: {@code Spike trap: DEX save d20 8+2=10 vs DC 13 —
      * FAILED 2d6 = 7}, {@code Perception: check d20 14+3=17 vs DC 15 — SUCCESS}, {@code Dart trap: d20
      * 15+5=20 vs AC 14 — HIT 1d4 = 3}. A hidden outcome stops after the total: {@code Search: check d20
-     * 14+3=17}.
+     * 14+3=17}. A save that failed without a roll shows no roll: {@code Spike trap: DEX save — FAILED (automatic)}.
      */
     public static Component actionBar(CheckFeedbackPayload p) {
         MutableComponent line = labelled(p.label());
@@ -98,6 +98,13 @@ public final class CombatText {
         }
         switch (p.kind()) {
             case SAVE -> {
+                if (p.natural() == 0) {
+                    return line.append(saveName(p))
+                            .append(" — ")
+                            .append(Component.translatableWithFallback(
+                                    "critfall.feedback.save_failed_automatic", "FAILED (automatic)"))
+                            .append(dice);
+                }
                 line.append(saveName(p)).append(" " + roll + " vs DC " + p.dc() + " — ");
                 if (!p.success()) {
                     line.append(Component.translatableWithFallback("critfall.feedback.save_failed", "FAILED"))

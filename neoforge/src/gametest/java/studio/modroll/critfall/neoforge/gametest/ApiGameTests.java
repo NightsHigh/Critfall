@@ -211,6 +211,11 @@ public class ApiGameTests {
     }
 
     @GameTest(template = TEMPLATE)
+    public void critOnHitMakesAHitACrit(GameTestHelper helper) {
+        ApiScenarios.critOnHitMakesAHitACrit(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void addedDamageLandsOnTheAutomaticPath(GameTestHelper helper) {
         ApiScenarios.addedDamageLandsOnTheAutomaticPath(helper);
     }

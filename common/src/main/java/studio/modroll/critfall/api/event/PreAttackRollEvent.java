@@ -17,8 +17,8 @@ import studio.modroll.critfall.api.dice.RollMode;
  * no outcome tables). Since 0.2.14 they can also {@link #grantAdvantage grant advantage} or {@link
  * #imposeDisadvantage impose disadvantage}, combined the 5e way like {@link HazardRollEvent}, {@link #addBonus
  * add a bonus} and {@link #rerollOnes reroll a natural 1}. Since 0.2.24 they can {@link #damageDice(DiceExpression)
- * replace the damage dice} and {@link #addDamage add damage of another type}. {@code attacker}/{@code target} may be
- * null in tests.
+ * replace the damage dice} and {@link #addDamage add damage of another type}, and since 0.2.25 {@link #critOnHit make a
+ * hit a crit}. {@code attacker}/{@code target} may be null in tests.
  */
 public final class PreAttackRollEvent {
 
@@ -30,6 +30,7 @@ public final class PreAttackRollEvent {
     private boolean disadvantage;
     private boolean rerollOnes;
     private boolean canceled;
+    private boolean critOnHit;
     private DiceExpression damageDice;
     private final List<ExtraDamage> extraDamage = new ArrayList<>();
 
@@ -157,6 +158,19 @@ public final class PreAttackRollEvent {
     /** What listeners added with {@link #addDamage}, in order. Since 0.2.24. */
     public List<ExtraDamage> extraDamage() {
         return List.copyOf(extraDamage);
+    }
+
+    /**
+     * A hit is a crit, whatever the d20 shows, as against a paralyzed creature from close by: the crit rule rolls its
+     * damage. A miss stays a miss, and with crits off a hit stays a hit. Since 0.2.25.
+     */
+    public void critOnHit() {
+        critOnHit = true;
+    }
+
+    /** Whether a listener called {@link #critOnHit}. Since 0.2.25. */
+    public boolean critsOnHit() {
+        return critOnHit;
     }
 
     public void cancel() {
