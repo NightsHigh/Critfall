@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.25] - 2026-12-04
+
+### Added
+
+- `HazardRollEvent.failSave()`: a save fails without a roll, as a paralyzed creature's Dexterity save. The
+  readout shows no roll: `Hold Person: DEX save — FAILED (automatic)`. `SaveResult.automaticFailure(dc)` and
+  `rolled()` go with it. The save readout packet is now `critfall:check_feedback_v3`; an older client gets the
+  action bar.
+- `PreAttackRollEvent.critOnHit()`: a hit is a crit whatever the d20 shows, as a hit on a paralyzed creature
+  from close by. A miss stays a miss.
+
 ## [0.2.24] - 2026-12-02
 
 ### Added

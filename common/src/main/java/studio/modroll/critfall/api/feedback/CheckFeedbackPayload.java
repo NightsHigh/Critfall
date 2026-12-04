@@ -22,7 +22,7 @@ import studio.modroll.critfall.api.dice.RollMode;
  * @param kind what was rolled
  * @param label names the roll, such as {@code "Perception"} or a trap: a translation key, or plain text;
  *     empty for none
- * @param natural the kept d20 face
+ * @param natural the kept d20 face, or 0 for a save that failed without a roll (since 0.2.25)
  * @param total natural plus the bonus
  * @param dc the DC, or the AC for {@link Kind#ATTACK}
  * @param success saved, passed, or hit
@@ -169,12 +169,12 @@ public record CheckFeedbackPayload(
     }
 
     /**
-     * {@code critfall:check_feedback_v2} since 0.2.14, which added the save key and hidden outcome to the
-     * packet. A 0.2.13 client only has {@code critfall:check_feedback}, so it gets the action bar instead of a
-     * packet it cannot read.
+     * {@code critfall:check_feedback_v3} since 0.2.25, which reads a natural 0 as a save that failed without a roll;
+     * {@code check_feedback_v2} since 0.2.14 added the save key and hidden outcome. An older client lacks the new
+     * channel, so it gets the action bar instead of a packet it would misread.
      */
     public static final Type<CheckFeedbackPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Critfall.MOD_ID, "check_feedback_v2"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(Critfall.MOD_ID, "check_feedback_v3"));
 
     public static final StreamCodec<FriendlyByteBuf, CheckFeedbackPayload> STREAM_CODEC =
             StreamCodec.of(CheckFeedbackPayload::encode, CheckFeedbackPayload::decode);

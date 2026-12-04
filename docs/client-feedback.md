@@ -33,10 +33,11 @@ packet did in 0.2.14, and the 0.2.17, 0.2.18 and 0.2.20 roll packets and the 0.2
 again for the same reason. A server
 only sends a packet on a channel the client has, so an older client gets the action-bar text (which
 shows the multiplier and the damage taken too) instead of a packet it cannot read.
-- `critfall:check_feedback_v2` (0.2.14; `critfall:check_feedback` in 0.2.13) — one labelled save,
-  check, or hazard attack: kind, label, natural, total, DC (or AC), success, crit, roll mode and dropped
-  face, the damage dice and amount when it dealt damage, and since 0.2.14 the save key (for the save's
-  name) and whether the outcome is hidden (no DC or result shown, and none sent). Add-ons send it through
+- `critfall:check_feedback_v3` (0.2.25; `check_feedback_v2` from 0.2.14, `critfall:check_feedback` in 0.2.13) —
+  one labelled save, check, or hazard attack: kind, label, natural, total, DC (or AC), success, crit, roll mode
+  and dropped face, the damage dice and amount when it dealt damage, and since 0.2.14 the save key (for the
+  save's name) and whether the outcome is hidden (no DC or result shown, and none sent). Since 0.2.25 a natural
+  0 is a save that failed without a roll. Add-ons send it through
   `RollService.sendCheckFeedback`; hazards send it too. A client without this channel gets the
   action-bar text instead, so an older Critfall client keeps working: the 0.2.14 packet gained fields,
   so it moved to a new channel name rather than reach a 0.2.13 client that cannot read it.

@@ -15,8 +15,9 @@ import studio.modroll.critfall.api.dice.RollMode;
  * or {@link studio.modroll.critfall.api.RollService#performHazardAttack hazard attack}. Listeners {@link
  * #grantAdvantage grant advantage} or {@link #imposeDisadvantage impose disadvantage}, for example advantage
  * on saves against poison, and Critfall combines them the 5e way into {@link #mode}. Since 0.2.14 they can
- * also {@link #addBonus add a bonus} and {@link #rerollOnes reroll a natural 1}. Hazards have no attacker,
- * so they fire this instead of {@link PreAttackRollEvent}. Since 0.2.13.
+ * also {@link #addBonus add a bonus} and {@link #rerollOnes reroll a natural 1}, and since 0.2.25 {@link #failSave
+ * fail a save} without a roll. Hazards have no attacker, so they fire this instead of {@link PreAttackRollEvent}.
+ * Since 0.2.13.
  */
 public final class HazardRollEvent {
 
@@ -33,6 +34,7 @@ public final class HazardRollEvent {
     private boolean disadvantage;
     private int bonus;
     private boolean rerollOnes;
+    private boolean failSave;
 
     /** A hazard save; its own {@link HazardSave#mode()} counts as one source. */
     public HazardRollEvent(LivingEntity target, HazardSave save) {
@@ -138,5 +140,19 @@ public final class HazardRollEvent {
     /** Whether a listener called {@link #rerollOnes}. Since 0.2.14. */
     public boolean rerollsOnes() {
         return rerollOnes;
+    }
+
+    /**
+     * The save fails without a roll, as a paralyzed creature's Dexterity save: no d20 is rolled, the damage is, and
+     * the readout reads {@code Spike trap: DEX save — FAILED (automatic) 2d6 = 7}. A hazard attack ignores it. Since
+     * 0.2.25.
+     */
+    public void failSave() {
+        failSave = true;
+    }
+
+    /** Whether a listener called {@link #failSave} on a save. Since 0.2.25. */
+    public boolean failsSave() {
+        return failSave && save != null;
     }
 }
