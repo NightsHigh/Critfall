@@ -1,5 +1,6 @@
 package studio.modroll.critfall.combat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import studio.modroll.critfall.api.AttackContext;
 import studio.modroll.critfall.api.combat.AttackOutcome;
 import studio.modroll.critfall.api.combat.AttackResult;
+import studio.modroll.critfall.api.combat.ExtraDamage;
 import studio.modroll.critfall.api.dice.DiceExpression;
 import studio.modroll.critfall.api.dice.DiceRoller;
 import studio.modroll.critfall.api.dice.RollMode;
@@ -57,9 +59,9 @@ public final class AttackPipeline {
             this(attackBonus, armorClass, damageDice, critRange, mode, fumbleSuppressed, defenderAcBonus, false);
         }
 
-        CombatEngine.AttackInput toInput(int bonus, RollMode rollMode, boolean rerollOnes) {
+        CombatEngine.AttackInput toInput(int bonus, RollMode rollMode, boolean rerollOnes, DiceExpression dice) {
             return new CombatEngine.AttackInput(
-                    bonus, armorClass, rollMode, damageDice, critRange, fumbleSuppressed, defenderAcBonus, rerollOnes);
+                    bonus, armorClass, rollMode, dice, critRange, fumbleSuppressed, defenderAcBonus, rerollOnes);
         }
     }
 
@@ -67,8 +69,17 @@ public final class AttackPipeline {
      * @param apply false when a listener canceled the pre-event or vetoed the post-event — the caller
      *     then applies no damage and runs no feedback; {@code result} still carries what was resolved
      *     (a MISS placeholder for a pre-cancel)
+     * @param damageDice the dice the hit rolled, as listeners left them
+     * @param extras what listeners added with {@code addDamage}, rolled; empty unless the attack hit
      */
-    public record Bundle(AttackResult result, List<ConsequenceLine> consequences, boolean apply) {}
+    public record Bundle(
+            AttackResult result,
+            List<ConsequenceLine> consequences,
+            boolean apply,
+            DiceExpression damageDice,
+            List<Extra> extras) {}
+
+    public record Extra(ExtraDamage damage, int rolled) {}
 
     public static Bundle resolve(
             LivingEntity attacker,
@@ -81,8 +92,9 @@ public final class AttackPipeline {
             Optional<ItemProfile> weaponProfile,
             Optional<EntityProfile> attackerProfile) {
 
-        PreAttackRollEvent pre =
-                CritfallEvents.firePreAttackRoll(attacker, target, ctx, params.attackBonus(), params.mode());
+        PreAttackRollEvent pre = CritfallEvents.firePreAttackRoll(
+                attacker, target, ctx, params.attackBonus(), params.mode(), params.damageDice());
+        DiceExpression dice = pre.damageDice();
         if (pre.isCanceled()) {
             AttackResult canceled = new AttackResult(
                     AttackOutcome.MISS,
@@ -91,17 +103,17 @@ public final class AttackPipeline {
                     params.armorClass() + params.defenderAcBonus(),
                     params.defenderAcBonus(),
                     0);
-            return new Bundle(canceled, List.of(), false);
+            return new Bundle(canceled, List.of(), false, dice, List.of());
         }
 
         RollMode mode = params.jumpAttack() ? JumpAttacks.withJumpAdvantage(pre.mode()) : pre.mode();
-        AttackResult result =
-                CombatEngine.resolveAttack(roller, rules, params.toInput(pre.attackBonus(), mode, pre.rerollsOnes()));
+        AttackResult result = CombatEngine.resolveAttack(
+                roller, rules, params.toInput(pre.attackBonus(), mode, pre.rerollsOnes(), dice));
 
         PostAttackRollEvent post = CritfallEvents.firePostAttackRoll(attacker, target, ctx, result);
         result = post.result();
         if (post.isVetoed()) {
-            return new Bundle(result, List.of(), false);
+            return new Bundle(result, List.of(), false, dice, List.of());
         }
         result = result.withDamage(Math.max(0, post.finalDamage()));
 
@@ -114,15 +126,21 @@ public final class AttackPipeline {
         List<ConsequenceLine> consequences = rules.dryRun().enabled()
                 ? List.of()
                 : OutcomeExecutor.run(
-                        attacker,
-                        target,
-                        result,
-                        params.damageDice(),
-                        rules,
-                        roller,
-                        weapon,
-                        weaponProfile,
-                        attackerProfile);
-        return new Bundle(result, consequences, true);
+                        attacker, target, result, dice, rules, roller, weapon, weaponProfile, attackerProfile);
+        return new Bundle(result, consequences, true, dice, extras(roller, rules, result, pre.extraDamage()));
+    }
+
+    private static List<Extra> extras(DiceRoller roller, Rules rules, AttackResult result, List<ExtraDamage> added) {
+        if (!result.isHit() || rules.dryRun().enabled()) {
+            return List.of();
+        }
+        List<Extra> extras = new ArrayList<>();
+        for (ExtraDamage damage : added) {
+            int rolled = result.outcome() == AttackOutcome.CRIT
+                    ? CombatEngine.critDamage(roller, rules.crits().rule(), damage.dice(), new ArrayList<>())
+                    : roller.roll(damage.dice()).total();
+            extras.add(new Extra(damage, rolled));
+        }
+        return extras;
     }
 }

@@ -5,7 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.24] - 2026-12-02
+
+### Added
+
+- `PreAttackRollEvent.damageDice()` and `damageDice(DiceExpression)`: a listener can read and replace the dice a
+  hit rolls, the modifier included, as a druid's staff that hits with a d8. The crit rule and the readout use them.
+- `PreAttackRollEvent.addDamage(label, dice, type)`: damage of another type on one attack, as a smite's radiant
+  dice. It is rolled when the attack hits, by the crit rule on a crit, and dealt right after the hit as its own
+  type, so resistances to that type apply, with its own readout line: `Divine Smite: 2d8 = 9 damage`.
+
+## [0.2.23] - 2026-11-27
 
 ### Added
 

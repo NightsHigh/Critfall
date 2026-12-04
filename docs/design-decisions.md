@@ -2,6 +2,17 @@
 
 Decisions with lasting consequences, and why they were made. Newest first.
 
+## 0.2.24: Damage dice and added damage on an attack
+
+**Decision:** `PreAttackRollEvent` carries the hit's damage dice, which a listener may replace, and takes added
+damage of other types with `addDamage`. The added damage is rolled with the hit, by the crit rule, and dealt right
+after it as its own hurt of its own type, with its own readout line.
+
+**Why:** Smites, Hex and a magic weapon add dice to a weapon's hit, and Shillelagh swaps the weapon's dice. A
+spell can't roll them itself, and adding them to the hit's own damage would let the weapon's type decide the
+resistances. One hurt per type keeps every resistance right with no change to how a hit is applied, and its own
+line shows what the added dice did. The extra hurt's knockback and hurt sound are the price.
+
 ## 0.2.23: An attack's damage dice on its result
 
 **Decision:** `AttackResult` carries the damage dice it rolled, as `damageRolls()`, a list of `DieRoll` in roll
